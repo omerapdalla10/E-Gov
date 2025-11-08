@@ -1,0 +1,3 @@
+app/api/page-config/api.ts
+app/routes/admin.uiconfig.pages.new/route.tsx
+app/types/page-config/types.ts

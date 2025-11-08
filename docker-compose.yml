@@ -1,0 +1,93 @@
+# docker-compose.yml
+version: "3.8"
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - API_URL=${API_URL:-http://api:3001}
+      - AUTH_DOMAIN=${AUTH_DOMAIN:-auth.example.com}
+    restart: unless-stopped
+    depends_on:
+      - api
+    networks:
+      - app-network
+
+  api:
+    image: node:18-alpine
+    # This is a placeholder for the actual API service
+    # In a real setup, you would have a separate Dockerfile for the API
+    command: sh -c "echo 'API service would be running here' && sleep infinity"
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=production
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_USER=${DB_USER:-postgres}
+      - DB_PASSWORD=${DB_PASSWORD:-postgres}
+      - DB_NAME=${DB_NAME:-govadmin}
+    volumes:
+      - ./api:/app
+    restart: unless-stopped
+    depends_on:
+      - db
+    networks:
+      - app-network
+
+  db:
+    image: postgres:15-alpine
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_USER=${DB_USER:-postgres}
+      - POSTGRES_PASSWORD=${DB_PASSWORD:-postgres}
+      - POSTGRES_DB=${DB_NAME:-govadmin}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./docker/postgres/init-scripts:/docker-entrypoint-initdb.d
+    restart: unless-stopped
+    networks:
+      - app-network
+
+  # Optional services
+
+  # Redis for caching and session management
+  # redis:
+  #   image: redis:alpine
+  #   ports:
+  #     - "6379:6379"
+  #   volumes:
+  #     - redis-data:/data
+  #   restart: unless-stopped
+  #   networks:
+  #     - app-network
+
+  # Nginx for serving static files and reverse proxy
+  # nginx:
+  #   image: nginx:alpine
+  #   ports:
+  #     - "80:80"
+  #     - "443:443"
+  #   volumes:
+  #     - ./docker/nginx/nginx.conf:/etc/nginx/nginx.conf
+  #     - ./docker/nginx/conf.d:/etc/nginx/conf.d
+  #     - ./public:/usr/share/nginx/html
+  #   restart: unless-stopped
+  #   depends_on:
+  #     - app
+  #   networks:
+  #     - app-network
+
+volumes:
+  postgres-data:
+  # redis-data:
+
+networks:
+  app-network:
+    driver: bridge
